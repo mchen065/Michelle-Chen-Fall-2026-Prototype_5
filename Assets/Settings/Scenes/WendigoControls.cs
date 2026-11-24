@@ -1,73 +1,217 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
-using TMPro;
 
-public class WendigoControls : MonoBehaviour
+public class WendigoController : MonoBehaviour
 {
+    public float speed = 3.5f;
+    public float catchSpeed = 8f;
+
     public Transform human;
 
-    public AudioSource northSound;
-    public AudioSource eastSound;
-    public AudioSource southSound;
-    public AudioSource westSound;
+    public TorchSystem torch;
 
-    public TMP_Text selectedText;
+    public float fireDistance = 4f;
+    public float warningDistance = 12f;
 
-    private int selected = 0;
+    public AudioSource screamSound;
+    public AudioSource lovedOneSound;
+    public AudioSource growlSound;
+
+    public CanvasGroup darkScreen;
+
+    public ParticleSystem blackFog;
+
+    private Rigidbody2D rb;
+
+    private float moveX;
+
+    private bool catching = false;
+
+    void Start()
+    {
+        rb = GetComponent<Rigidbody2D>();
+
+        if (darkScreen != null)
+            darkScreen.alpha = 0;
+
+        if (blackFog != null)
+            blackFog.Stop();
+
+        if (growlSound != null)
+        {
+            growlSound.loop = true;
+            growlSound.volume = 0;
+            growlSound.Play();
+        }
+    }
 
     void Update()
     {
+        if (human == null)
+            return;
+
+        float distance =
+            Mathf.Abs(
+                transform.position.x -
+                human.position.x
+            );
+
+        UpdateScaryEffects(distance);
+
+        if (catching)
+            return;
+
+        moveX = 0;
+
+        if (Keyboard.current == null)
+            return;
+
+        if (Keyboard.current.leftArrowKey.isPressed)
+            moveX = -1;
+
+        if (Keyboard.current.rightArrowKey.isPressed)
+            moveX = 1;
+
         if (Keyboard.current.upArrowKey.wasPressedThisFrame)
         {
-            selected = 0;
-            selectedText.text = "NORTH";
-        }
-
-        if (Keyboard.current.rightArrowKey.wasPressedThisFrame)
-        {
-            selected = 1;
-            selectedText.text = "EAST";
+            if (screamSound != null)
+                screamSound.Play();
         }
 
         if (Keyboard.current.downArrowKey.wasPressedThisFrame)
         {
-            selected = 2;
-            selectedText.text = "SOUTH";
-        }
-
-        if (Keyboard.current.leftArrowKey.wasPressedThisFrame)
-        {
-            selected = 3;
-            selectedText.text = "WEST";
-        }
-
-        if (Keyboard.current.enterKey.wasPressedThisFrame)
-        {
-            PlaySound();
+            if (lovedOneSound != null)
+                lovedOneSound.Play();
         }
     }
 
-    void PlaySound()
+    void FixedUpdate()
     {
-        AudioSource sound = northSound;
+        if (human == null)
+            return;
 
-        if (selected == 1)
-            sound = eastSound;
+        if (catching)
+        {
+            float direction =
+                Mathf.Sign(
+                    human.position.x -
+                    transform.position.x
+                );
 
-        if (selected == 2)
-            sound = southSound;
+            rb.linearVelocity =
+                new Vector2(
+                    direction * catchSpeed,
+                    rb.linearVelocity.y
+                );
 
-        if (selected == 3)
-            sound = westSound;
+            return;
+        }
 
-        float distance = Vector2.Distance(
-            human.position,
-            sound.transform.position
-        );
+        float distance =
+            Mathf.Abs(
+                human.position.x -
+                transform.position.x
+            );
 
-        // Far away sounds louder like the legends
-        sound.volume = Mathf.Clamp01(distance / 15f);
+        // Torch keeps Wendigo away
+        if (torch != null &&
+            torch.IsLit &&
+            distance <= fireDistance)
+        {
+            float away =
+                Mathf.Sign(
+                    transform.position.x -
+                    human.position.x
+                );
 
-        sound.Play();
+            if (away == 0)
+                away = 1;
+
+            rb.linearVelocity =
+                new Vector2(
+                    away * 6f,
+                    rb.linearVelocity.y
+                );
+
+            return;
+        }
+
+        rb.linearVelocity =
+            new Vector2(
+                moveX * speed,
+                rb.linearVelocity.y
+            );
+    }
+
+    void UpdateScaryEffects(float distance)
+    {
+        float danger =
+            1f -
+            Mathf.InverseLerp(
+                2f,
+                warningDistance,
+                distance
+            );
+
+        danger = Mathf.Clamp01(danger);
+
+        if (catching)
+            return;
+
+        if (darkScreen != null)
+        {
+            darkScreen.alpha =
+                danger * 0.45f;
+        }
+
+        if (growlSound != null)
+        {
+            growlSound.volume =
+                danger;
+        }
+
+        if (blackFog != null)
+        {
+            var emission =
+                blackFog.emission;
+
+            emission.rateOverTime =
+                danger * 20f;
+
+            if (danger > 0.1f)
+            {
+                if (!blackFog.isPlaying)
+                    blackFog.Play();
+            }
+            else
+            {
+                blackFog.Stop();
+            }
+        }
+    }
+
+    public void BeginCatch()
+    {
+        catching = true;
+
+        if (darkScreen != null)
+        {
+            darkScreen.alpha = 0.85f;
+        }
+
+        if (growlSound != null)
+        {
+            growlSound.volume = 1f;
+        }
+
+        if (blackFog != null)
+        {
+            var emission =
+                blackFog.emission;
+
+            emission.rateOverTime = 150f;
+
+            blackFog.Play();
+        }
     }
 }
