@@ -4,25 +4,30 @@ public class StickPickup : MonoBehaviour
 {
     public float fuelAmount = 25f;
 
-    private bool collected = false;
-
-    private void OnTriggerEnter2D(Collider2D other)
+    void OnTriggerEnter2D(Collider2D other)
     {
-        if (collected)
-            return;
+        Debug.Log("Touched by: " + other.name);
 
         TorchSystem torch =
             other.GetComponentInParent<TorchSystem>();
 
-        if (torch != null)
+        if (torch == null)
         {
-            collected = true;
-
-            torch.AddFuel(fuelAmount);
-
-            LevelOneGamr.instance.AddStick();
-
-            gameObject.SetActive(false);
+            Debug.Log("NO TORCH SYSTEM FOUND");
+            return;
         }
+
+        Debug.Log("TORCH SYSTEM FOUND");
+
+        torch.AddFuel(fuelAmount);
+
+        if (LevelOneGamr.instance != null)
+        {
+            LevelOneGamr.instance.AddStick();
+        }
+
+        Debug.Log("STICK COLLECTED");
+
+        Destroy(gameObject);
     }
 }

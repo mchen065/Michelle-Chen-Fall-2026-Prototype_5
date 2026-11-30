@@ -5,15 +5,10 @@ public class LevelOneGamr : MonoBehaviour
 {
     public static LevelOneGamr instance;
 
-    public TMP_Text stickText;
-
-    public GameObject winScreen;
-    public GameObject loseScreen;
-
-    public int sticksNeeded = 6;
     public int sticksCollected = 0;
+    public int sticksNeeded = 6;
 
-    private bool gameEnded = false;
+    public TMP_Text stickText;
 
     void Awake()
     {
@@ -22,9 +17,6 @@ public class LevelOneGamr : MonoBehaviour
 
     void Start()
     {
-        winScreen.SetActive(false);
-        loseScreen.SetActive(false);
-
         UpdateStickText();
     }
 
@@ -40,43 +32,12 @@ public class LevelOneGamr : MonoBehaviour
         return sticksCollected >= sticksNeeded;
     }
 
-    public void WinGame()
-    {
-        if (gameEnded)
-            return;
-
-        gameEnded = true;
-
-        winScreen.SetActive(true);
-
-        Time.timeScale = 0f;
-
-        Debug.Log("Human escaped!");
-    }
-
-    public void LoseGame()
-    {
-        if (gameEnded)
-            return;
-
-        gameEnded = true;
-
-        loseScreen.SetActive(true);
-
-        Time.timeScale = 0f;
-
-        Debug.Log("Wendigo got the Human!");
-    }
-
     void UpdateStickText()
     {
         if (stickText != null)
         {
             stickText.text =
-                "Sticks: " +
-                sticksCollected +
-                "/" +
-                sticksNeeded;
+                sticksCollected + "/" + sticksNeeded;
         }
     }
 }

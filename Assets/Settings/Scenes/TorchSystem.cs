@@ -1,138 +1,97 @@
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.Rendering.Universal;
-using TMPro;
-using System.Collections;
 
 public class TorchSystem : MonoBehaviour
 {
     public float maxFuel = 100f;
-    public float currentFuel;
-
+    public float fuel = 100f;
     public float burnRate = 1.25f;
 
-    public Slider torchSlider;
-    public TMP_Text torchText;
-
+    public Slider fuelSlider;
     public Light2D torchLight;
-
-    public float brightLight = 1.2f;
-    public float dimLight = 0.2f;
 
     public HumanMovement human;
     public WendigoController wendigo;
 
-    private bool torchOut = false;
+    private bool torchDead = false;
 
     public bool IsLit
     {
-        get
-        {
-            return currentFuel > 0;
-        }
+        get { return fuel > 0; }
     }
 
     void Start()
     {
-        currentFuel = maxFuel;
+        fuel = maxFuel;
 
-        if (torchSlider != null)
+        if (fuelSlider != null)
         {
-            torchSlider.maxValue = maxFuel;
-            torchSlider.value = currentFuel;
+            fuelSlider.maxValue = maxFuel;
+            fuelSlider.value = fuel;
         }
 
-        UpdateTorch();
+        if (torchLight != null)
+        {
+            torchLight.intensity = 1f;
+        }
     }
 
     void Update()
     {
-        if (torchOut)
+        if (torchDead)
             return;
 
-        currentFuel -=
-            burnRate * Time.deltaTime;
+        // Lose fuel over time
+        fuel -= burnRate * Time.deltaTime;
 
-        currentFuel = Mathf.Clamp(
-            currentFuel,
-            0,
-            maxFuel
-        );
+        if (fuel < 0)
+            fuel = 0;
 
-        UpdateTorch();
-
-        if (currentFuel <= 0)
+        // Update slider
+        if (fuelSlider != null)
         {
-            StartCoroutine(TorchOut());
+            fuelSlider.value = fuel;
+        }
+
+        // Make light dimmer
+        if (torchLight != null)
+        {
+            torchLight.intensity = fuel / maxFuel;
+        }
+
+        // Torch completely dies
+        if (fuel <= 0)
+        {
+            TorchOut();
         }
     }
 
     public void AddFuel(float amount)
     {
-        if (torchOut)
-            return;
+        fuel += amount;
 
-        currentFuel += amount;
-
-        currentFuel = Mathf.Clamp(
-            currentFuel,
-            0,
-            maxFuel
-        );
-
-        UpdateTorch();
+        if (fuel > maxFuel)
+            fuel = maxFuel;
     }
 
-    void UpdateTorch()
+    void TorchOut()
     {
-        float percent =
-            currentFuel / maxFuel;
+        torchDead = true;
 
-        if (torchSlider != null)
-        {
-            torchSlider.value = currentFuel;
-        }
-
-        float secondsLeft =
-            currentFuel / burnRate;
-
-        if (torchText != null)
-        {
-            torchText.text =
-                "LIGHT: " +
-                Mathf.CeilToInt(percent * 100) +
-                "%\nTIME: " +
-                Mathf.CeilToInt(secondsLeft) +
-                "s";
-        }
-
-        if (currentFuel <= 0)
+        if (torchLight != null)
         {
             torchLight.enabled = false;
         }
-        else
+
+        if (human != null)
         {
-            torchLight.enabled = true;
-
-            torchLight.intensity =
-                Mathf.Lerp(
-                    dimLight,
-                    brightLight,
-                    percent
-                );
+            human.StopPlayer();
         }
-    }
 
-    IEnumerator TorchOut()
-    {
-        torchOut = true;
-
-        human.StopPlayer();
-
-        wendigo.BeginCatch();
-
-        yield return new WaitForSeconds(3f);
-
-        LevelOneGamr.instance.LoseGame();
+        if (wendigo != null)
+        {
+            wendigo.BeginCatch();
+        }
     }
 }
