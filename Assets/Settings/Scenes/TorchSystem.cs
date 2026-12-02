@@ -94,4 +94,5 @@ public class TorchSystem : MonoBehaviour
             wendigo.BeginCatch();
         }
     }
+
 }

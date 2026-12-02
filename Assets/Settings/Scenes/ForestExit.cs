@@ -12,6 +12,8 @@ public class ForestExit : MonoBehaviour
 
         if (LevelOneGamr.instance.HasEnoughSticks())
         {
+            LevelOneGamr.instance.WinGame();
+
             Debug.Log("PLAYER ESCAPED!");
         }
         else
